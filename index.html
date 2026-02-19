@@ -81,6 +81,21 @@
         justify-content: space-between;
         gap: 12px;
         margin-bottom: 14px;
+
+        /* ✅ 修正①：iPhoneで崩れにくくする（折り返し許可） */
+        flex-wrap: wrap;
+      }
+
+      /* ✅ 修正①：狭い幅では縦並びにしてリセットが崩れない */
+      @media (max-width: 520px) {
+        header {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        #btnReset {
+          align-self: flex-end;
+          white-space: nowrap;
+        }
       }
 
       h1 {
@@ -412,9 +427,6 @@
       <header>
         <div>
           <h1>買い物メモ</h1>
-          <div class="sub">
-            同居人と同期。スーパーでも強い（オフライン→復帰で自動同期）。
-          </div>
 
           <div class="roomRow">
             <span id="status" class="badge"
@@ -650,7 +662,7 @@
             });
             if (error) throw error;
             setRoom(data);
-            alert(`共有コード：${code}\n同居人にこのコードを送ってね`);
+            alert(`共有コード：${code}\n共有したい人にこのコードを送ってね`);
             await syncFromServer();
             subscribeRealtime();
           } catch (e) {
@@ -784,8 +796,11 @@
 
         save(KEY_ITEMS, items);
         save(KEY_HISTORY, history);
+
+        /* ✅ 修正②：追加のたびに入力欄をアクティブにしない */
         elInput.value = "";
-        elInput.focus();
+        elInput.blur();
+
         render();
 
         // 共有していなければここで終わり
@@ -1098,7 +1113,9 @@
       // ====== boot ======
       (async function boot() {
         render();
-        elInput.focus();
+
+        /* ✅ 修正②：起動時も勝手にフォーカスしない */
+        // elInput.focus();
 
         // 既にルーム参加済なら、起動時に同期＆購読
         if (roomId) {
