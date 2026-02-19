@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>買い物メモ</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#c67a4b" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      :root {
+        --bg0: #fbf6ef;
+        --bg1: #fffdf8;
+        --card: rgba(255, 255, 255, 0.78);
+        --card2: rgba(255, 255, 255, 0.92);
+        --text: #2b2420;
+        --muted: rgba(43, 36, 32, 0.62);
+        --border: rgba(43, 36, 32, 0.12);
+        --accent: #c67a4b;
+        --danger: #d94b4b;
+        --shadow: 0 14px 40px rgba(43, 36, 32, 0.1);
+        --shadow2: 0 10px 24px rgba(43, 36, 32, 0.08);
+        --radius: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          "Hiragino Sans",
+          "Noto Sans JP",
+          "Yu Gothic",
+          "Meiryo",
+          sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(
+            1000px 700px at 16% 8%,
+            rgba(198, 122, 75, 0.18),
+            transparent 58%
+          ),
+          radial-gradient(
+            900px 700px at 86% 24%,
+            rgba(122, 92, 74, 0.14),
+            transparent 56%
+          ),
+          radial-gradient(
+            900px 700px at 38% 92%,
+            rgba(255, 198, 138, 0.16),
+            transparent 58%
+          ),
+          linear-gradient(180deg, var(--bg1), var(--bg0));
+        min-height: 100vh;
+        display: flex;
+        align-items: start;
+        justify-content: center;
+        padding: 28px 16px 56px;
+      }
+
+      .wrap {
+        width: min(900px, 100%);
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        font-size: 22px;
+        letter-spacing: 0.02em;
+        margin: 0;
+        font-weight: 800;
+      }
+
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .card {
+        background: linear-gradient(180deg, var(--card2), var(--card));
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      .top {
+        padding: 16px;
+        margin-bottom: 14px;
+      }
+
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .input {
+        flex: 1;
+        min-width: 240px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: var(--shadow2);
+      }
+
+      .input input {
+        width: 100%;
+        background: transparent;
+        border: 0;
+        outline: none;
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      .input input::placeholder {
+        color: rgba(43, 36, 32, 0.4);
+      }
+
+      .btn {
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 14px;
+        cursor: pointer;
+        transition:
+          transform 0.08s ease,
+          background 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 750;
+        box-shadow: var(--shadow2);
+      }
+
+      .btn:hover {
+        background: rgba(255, 255, 255, 0.9);
+        border-color: rgba(43, 36, 32, 0.16);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn.primary {
+        border-color: rgba(198, 122, 75, 0.45);
+        background: rgba(198, 122, 75, 0.14);
+        box-shadow: 0 10px 22px rgba(198, 122, 75, 0.14);
+      }
+      .btn.primary:hover {
+        background: rgba(198, 122, 75, 0.2);
+      }
+
+      .btn.ghost {
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .btn.danger {
+        border-color: rgba(217, 75, 75, 0.35);
+        background: rgba(217, 75, 75, 0.1);
+        box-shadow: 0 10px 22px rgba(217, 75, 75, 0.1);
+      }
+      .btn.danger:hover {
+        background: rgba(217, 75, 75, 0.14);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.7);
+        box-shadow: var(--shadow2);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: #999;
+      }
+      .dot.on {
+        background: #38b000;
+      }
+      .dot.off {
+        background: #d94b4b;
+      }
+
+      .section {
+        padding: 14px 16px 16px;
+      }
+
+      .sectionTitle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.75);
+        color: var(--text);
+        padding: 8px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        cursor: pointer;
+        transition:
+          transform 0.08s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+        user-select: none;
+        box-shadow: var(--shadow2);
+      }
+
+      .chip:hover {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(43, 36, 32, 0.16);
+      }
+      .chip:active {
+        transform: scale(0.98);
+      }
+
+      .chip.add {
+        border-color: rgba(198, 122, 75, 0.42);
+        background: rgba(198, 122, 75, 0.1);
+      }
+
+      .list {
+        padding: 6px;
+      }
+
+      .item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(43, 36, 32, 0.1);
+        margin: 8px 0;
+        box-shadow: var(--shadow2);
+        transition:
+          opacity 0.22s ease,
+          transform 0.22s ease;
+        transform-origin: center;
+      }
+
+      .item.removing {
+        opacity: 0;
+        transform: translateX(10px) scale(0.985);
+      }
+
+      .item.dragging {
+        opacity: 0.6;
+      }
+
+      .left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .check {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .handle {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.78);
+        cursor: grab;
+        user-select: none;
+        flex: 0 0 auto;
+        color: rgba(43, 36, 32, 0.7);
+      }
+
+      .name {
+        font-size: 15px;
+        font-weight: 800;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 52vw;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+
+      .empty {
+        padding: 18px 14px;
+        text-align: center;
+        color: rgba(43, 36, 32, 0.55);
+        font-size: 14px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 840px) {
+        .grid {
+          grid-template-columns: 1.2fr 0.8fr;
+        }
+        .name {
+          max-width: 380px;
+        }
+      }
+
+      .footerRow {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px 16px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .smallNote {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 8px;
+        line-height: 1.6;
+      }
+
+      .roomRow {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 10px;
+      }
+
+      .roomInput {
+        width: 180px;
+        max-width: 55vw;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: var(--shadow2);
+        outline: none;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>買い物メモ</h1>
+          <div class="sub">
+            同居人と同期。スーパーでも強い（オフライン→復帰で自動同期）。
+          </div>
+
+          <div class="roomRow">
+            <span id="status" class="badge"
+              ><span class="dot off" id="dot"></span
+              ><span id="statusText">未接続</span></span
+            >
+
+            <button
+              id="btnCreateRoom"
+              class="btn"
+              type="button"
+              title="共有ルームを作成"
+            >
+              共有ルーム作成
+            </button>
+
+            <input
+              id="roomCode"
+              class="roomInput"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
+              placeholder="共有コード(6桁)"
+            />
+
+            <button
+              id="btnJoinRoom"
+              class="btn"
+              type="button"
+              title="共有コードで参加"
+            >
+              参加
+            </button>
+
+            <button
+              id="btnLeaveRoom"
+              class="btn ghost danger"
+              type="button"
+              title="この端末のルーム紐付けを解除"
+            >
+              解除
+            </button>
+          </div>
+
+          <div class="smallNote">
+            使い方：①どちらかが「共有ルーム作成」→6桁コードを相手へ　②相手はコード入力→参加<br />
+            ※電波が弱い店でも、追加は端末に保存され、オンライン復帰で自動同期します。
+          </div>
+        </div>
+
+        <button
+          id="btnReset"
+          class="btn ghost danger"
+          type="button"
+          title="現在のリストをリセット"
+        >
+          リセット
+        </button>
+      </header>
+
+      <div class="card top">
+        <div class="row">
+          <div class="input" aria-label="買い物を追加">
+            <span aria-hidden="true">☕</span>
+            <input
+              id="input"
+              type="text"
+              placeholder="例：牛乳、ヨーグルト、卵…"
+              autocomplete="off"
+            />
+          </div>
+          <button id="btnAdd" class="btn primary" type="button" title="追加">
+            ＋ 追加
+          </button>
+        </div>
+
+        <div style="height: 12px"></div>
+
+        <div class="sectionTitle">
+          <div>いつもの買い物</div>
+          <button
+            id="btnEditQuick"
+            class="btn ghost"
+            type="button"
+            title="いつもの買い物を編集"
+          >
+            編集
+          </button>
+        </div>
+        <div id="quick" class="chips"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="section">
+            <div class="sectionTitle">
+              <div>現在のリスト</div>
+              <div id="count"></div>
+            </div>
+            <div id="list" class="list"></div>
+            <div id="empty" class="empty" style="display: none">
+              まだ何もありません。上から追加してね。
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section">
+            <div class="sectionTitle">
+              <div>履歴（最近）</div>
+              <button
+                id="btnClearHistory"
+                class="btn ghost"
+                type="button"
+                title="履歴を消す"
+              >
+                消去
+              </button>
+            </div>
+            <div id="history" class="chips"></div>
+            <div id="emptyHistory" class="empty" style="display: none">
+              履歴はまだありません。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px">
+        <div class="footerRow">
+          <div>保存：端末（localStorage）＋ 共有：Supabase（Realtime）</div>
+          <div>※ 解除しても端末内履歴や「いつもの買い物」は残ります。</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ====== local keys ======
+      const KEY_ITEMS = "shopping_items_v1";
+      const KEY_HISTORY = "shopping_history_v1";
+      const KEY_QUICK = "shopping_quick_v1";
+      const KEY_ROOM = "shopping_room_id_v1";
+      const KEY_QUEUE = "shopping_queue_v1";
+
+      // ====== local state ======
+      let items = load(KEY_ITEMS, []); // [{id, name, createdAt}]
+      let history = load(KEY_HISTORY, []); // [name]
+      let quick = load(KEY_QUICK, [
+        "ヨーグルト",
+        "牛乳",
+        "卵",
+        "食パン",
+        "バナナ",
+        "豆腐",
+        "納豆",
+      ]);
+      let roomId = localStorage.getItem(KEY_ROOM) || null;
+
+      let queue = load(KEY_QUEUE, []); // [{type:"add", name, ts}, {type:"del", id, ts}]
+      let sb = null;
+      let rtChannel = null;
+      let syncing = false;
+
+      // ====== UI ======
+      const elInput = document.getElementById("input");
+      const elAdd = document.getElementById("btnAdd");
+      const elList = document.getElementById("list");
+      const elEmpty = document.getElementById("empty");
+      const elCount = document.getElementById("count");
+      const elHistory = document.getElementById("history");
+      const elEmptyHistory = document.getElementById("emptyHistory");
+      const elQuick = document.getElementById("quick");
+      const elDot = document.getElementById("dot");
+      const elStatusText = document.getElementById("statusText");
+      const elRoomCode = document.getElementById("roomCode");
+
+      // ====== buttons ======
+      document
+        .getElementById("btnClearHistory")
+        .addEventListener("click", () => {
+          history = [];
+          save(KEY_HISTORY, history);
+          render();
+        });
+
+      document
+        .getElementById("btnReset")
+        .addEventListener("click", async () => {
+          if (!confirm("現在のリストをすべてリセットします")) return;
+
+          // ローカルは即反映
+          items = [];
+          save(KEY_ITEMS, items);
+          render();
+
+          // 共有中ならサーバも削除（失敗してもローカルは守る）
+          if (sb && roomId) {
+            try {
+              await ensureAuth();
+              const { error } = await sb
+                .from("items")
+                .delete()
+                .eq("room_id", roomId);
+              if (error) throw error;
+            } catch {}
+          }
+        });
+
+      document.getElementById("btnEditQuick").addEventListener("click", () => {
+        const current = quick.join(",");
+        const next = prompt(
+          "いつもの買い物をカンマ区切りで入力してください（例：牛乳,ヨーグルト,卵）",
+          current,
+        );
+        if (next === null) return;
+        const list = next
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        quick = Array.from(new Set(list)).slice(0, 30);
+        save(KEY_QUICK, quick);
+        render();
+      });
+
+      document
+        .getElementById("btnCreateRoom")
+        .addEventListener("click", async () => {
+          try {
+            await initSupabaseIfNeeded();
+            await ensureAuth();
+            const code = genCode6();
+            const { data, error } = await sb.rpc("create_room", {
+              p_code: code,
+            });
+            if (error) throw error;
+            setRoom(data);
+            alert(`共有コード：${code}\n同居人にこのコードを送ってね`);
+            await syncFromServer();
+            subscribeRealtime();
+          } catch (e) {
+            alert(
+              "共有ルーム作成に失敗しました（Supabase設定や匿名ログインを確認）",
+            );
+          }
+        });
+
+      document
+        .getElementById("btnJoinRoom")
+        .addEventListener("click", async () => {
+          const code = (elRoomCode.value || "").trim();
+          if (!/^\d{6}$/.test(code)) {
+            alert("6桁の共有コードを入力してね");
+            return;
+          }
+          try {
+            await initSupabaseIfNeeded();
+            await ensureAuth();
+            const { data, error } = await sb.rpc("join_room", { p_code: code });
+            if (error) throw error;
+            setRoom(data);
+            await syncFromServer();
+            subscribeRealtime();
+            alert("参加しました！");
+          } catch (e) {
+            alert(
+              "参加に失敗しました（コードが違う/ルームが存在しない可能性）",
+            );
+          }
+        });
+
+      document
+        .getElementById("btnLeaveRoom")
+        .addEventListener("click", async () => {
+          if (!roomId) {
+            alert("この端末はまだ共有に参加していません");
+            return;
+          }
+          if (
+            !confirm(
+              "この端末の共有紐付けを解除します（サーバのデータは消えません）",
+            )
+          )
+            return;
+
+          // Realtime解除
+          unsubscribeRealtime();
+
+          // ルームIDだけ外す（サーバのルーム/データは残す）
+          roomId = null;
+          localStorage.removeItem(KEY_ROOM);
+
+          // 未送信キューも残すと混乱するので消す
+          queue = [];
+          save(KEY_QUEUE, queue);
+
+          setStatus("未接続");
+          render();
+        });
+
+      // ====== input ======
+      elAdd.addEventListener("click", () => addItem(elInput.value));
+      elInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addItem(elInput.value);
+      });
+
+      // DnD（ドラッグはハンドルだけ）
+      let dragId = null;
+
+      function onHandleDragStart(e) {
+        dragId = e.currentTarget.dataset.id;
+        const row = e.currentTarget.closest(".item");
+        if (row) row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        try {
+          e.dataTransfer.setData("text/plain", dragId);
+        } catch {}
+      }
+
+      function onHandleDragEnd(e) {
+        const row = e.currentTarget.closest(".item");
+        if (row) row.classList.remove("dragging");
+        dragId = null;
+      }
+
+      function onRowDragOver(e) {
+        e.preventDefault();
+        const overId = e.currentTarget.dataset.id;
+        if (!dragId || dragId === overId) return;
+
+        const dragIndex = items.findIndex((it) => it.id === dragId);
+        const overIndex = items.findIndex((it) => it.id === overId);
+        if (dragIndex < 0 || overIndex < 0) return;
+
+        const [moved] = items.splice(dragIndex, 1);
+        items.splice(overIndex, 0, moved);
+        save(KEY_ITEMS, items);
+        render();
+      }
+
+      // ====== core functions ======
+      function normalizeName(name) {
+        return (name || "").replace(/[\s\u3000]+/g, " ").trim();
+      }
+
+      function setRoom(id) {
+        roomId = id;
+        localStorage.setItem(KEY_ROOM, id);
+        setStatus("共有中");
+      }
+
+      function addItem(name) {
+        name = normalizeName(name);
+        if (!name) return;
+
+        // ローカル即反映（スーパーで強い）
+        const existingIdx = items.findIndex((it) => it.name === name);
+        if (existingIdx >= 0) {
+          const [it] = items.splice(existingIdx, 1);
+          items.unshift(it);
+        } else {
+          items.unshift({
+            id: crypto.randomUUID(),
+            name,
+            createdAt: Date.now(),
+          });
+        }
+        history = [name, ...history.filter((x) => x !== name)].slice(0, 50);
+
+        save(KEY_ITEMS, items);
+        save(KEY_HISTORY, history);
+        elInput.value = "";
+        elInput.focus();
+        render();
+
+        // 共有していなければここで終わり
+        if (!roomId) return;
+
+        // オンラインなら即送信、オフラインならキュー
+        if (navigator.onLine) {
+          enqueue({ type: "add", name, ts: Date.now() });
+          flushQueue(); // すぐ送ってみる（失敗ならキューに残る）
+        } else {
+          enqueue({ type: "add", name, ts: Date.now() });
+          setStatus("オフライン（保留あり）");
+        }
+      }
+
+      function deleteLocal(id) {
+        items = items.filter((it) => it.id !== id);
+        save(KEY_ITEMS, items);
+        render();
+      }
+
+      function enqueue(op) {
+        queue.push(op);
+        save(KEY_QUEUE, queue);
+      }
+
+      async function flushQueue() {
+        if (!roomId) return;
+        if (!navigator.onLine) return;
+        if (queue.length === 0) return;
+        if (syncing) return;
+
+        syncing = true;
+        try {
+          await initSupabaseIfNeeded();
+          await ensureAuth();
+
+          // 送信は先頭から順に
+          const remaining = [];
+          for (const op of queue) {
+            try {
+              if (op.type === "add") await addItemRemote(op.name);
+              if (op.type === "del") await deleteItemRemote(op.id);
+            } catch {
+              remaining.push(op);
+            }
+          }
+          queue = remaining;
+          save(KEY_QUEUE, queue);
+
+          // サーバの最新を取り直す（整合性確保）
+          await syncFromServer();
+
+          setStatus(queue.length ? "共有中（保留あり）" : "共有中");
+        } finally {
+          syncing = false;
+        }
+      }
+
+      async function addItemRemote(name) {
+        const { error } = await sb
+          .from("items")
+          .insert({ room_id: roomId, name });
+        if (error) throw error;
+      }
+
+      async function deleteItemRemote(id) {
+        const { error } = await sb.from("items").delete().eq("id", id);
+        if (error) throw error;
+      }
+
+      async function syncFromServer() {
+        if (!roomId) return;
+        await initSupabaseIfNeeded();
+        await ensureAuth();
+
+        const { data, error } = await sb
+          .from("items")
+          .select("id, name, created_at")
+          .eq("room_id", roomId)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        items = (data || []).map((r) => ({
+          id: r.id,
+          name: r.name,
+          createdAt: new Date(r.created_at).getTime(),
+        }));
+
+        save(KEY_ITEMS, items);
+        render();
+      }
+
+      function subscribeRealtime() {
+        if (!sb || !roomId) return;
+
+        unsubscribeRealtime();
+
+        rtChannel = sb
+          .channel("items-rt-" + roomId)
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "items",
+              filter: `room_id=eq.${roomId}`,
+            },
+            async () => {
+              // 他端末の変更が来たら最新取得
+              try {
+                await syncFromServer();
+              } catch {}
+            },
+          )
+          .subscribe();
+      }
+
+      function unsubscribeRealtime() {
+        if (sb && rtChannel) {
+          try {
+            sb.removeChannel(rtChannel);
+          } catch {}
+        }
+        rtChannel = null;
+      }
+
+      function setStatus(text) {
+        elStatusText.textContent = text;
+        const online = navigator.onLine;
+        elDot.classList.remove("on", "off");
+        elDot.classList.add(online ? "on" : "off");
+      }
+
+      // ====== render ======
+      function render() {
+        // status
+        if (!roomId) {
+          setStatus(navigator.onLine ? "未接続" : "未接続（オフライン）");
+        } else {
+          const s = navigator.onLine
+            ? queue.length
+              ? "共有中（保留あり）"
+              : "共有中"
+            : "オフライン（保留あり）";
+          setStatus(s);
+        }
+
+        elCount.textContent = items.length ? `${items.length} items` : "";
+
+        elQuick.innerHTML = "";
+        quick.forEach((name) => {
+          const b = document.createElement("button");
+          b.className = "chip add";
+          b.type = "button";
+          b.textContent = `＋ ${name}`;
+          b.addEventListener("click", () => addItem(name));
+          elQuick.appendChild(b);
+        });
+
+        elList.innerHTML = "";
+        elEmpty.style.display = items.length ? "none" : "block";
+
+        items.forEach((it) => {
+          const row = document.createElement("div");
+          row.className = "item";
+          row.dataset.id = it.id;
+          row.addEventListener("dragover", onRowDragOver);
+
+          const left = document.createElement("div");
+          left.className = "left";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "check";
+          checkbox.title = "チェックで削除";
+          checkbox.addEventListener("change", () => {
+            if (!checkbox.checked) return;
+            checkbox.disabled = true;
+
+            // ローカルはアニメして削除
+            row.classList.add("removing");
+            window.setTimeout(() => {
+              deleteLocal(it.id);
+
+              // 共有中ならサーバにも削除（オフラインならキュー）
+              if (roomId) {
+                if (navigator.onLine) {
+                  enqueue({ type: "del", id: it.id, ts: Date.now() });
+                  flushQueue();
+                } else {
+                  enqueue({ type: "del", id: it.id, ts: Date.now() });
+                  setStatus("オフライン（保留あり）");
+                }
+              }
+            }, 220);
+          });
+
+          const handle = document.createElement("div");
+          handle.className = "handle";
+          handle.title = "ドラッグして並べ替え（端末内）";
+          handle.textContent = "⋮⋮";
+          handle.setAttribute("draggable", "true");
+          handle.dataset.id = it.id;
+          handle.addEventListener("dragstart", onHandleDragStart);
+          handle.addEventListener("dragend", onHandleDragEnd);
+
+          const text = document.createElement("div");
+          const nm = document.createElement("div");
+          nm.className = "name";
+          nm.textContent = it.name;
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = formatTime(it.createdAt);
+
+          text.appendChild(nm);
+          text.appendChild(meta);
+
+          left.appendChild(checkbox);
+          left.appendChild(handle);
+          left.appendChild(text);
+
+          row.appendChild(left);
+          elList.appendChild(row);
+        });
+
+        elHistory.innerHTML = "";
+        elEmptyHistory.style.display = history.length ? "none" : "block";
+        history.slice(0, 18).forEach((name) => {
+          const c = document.createElement("button");
+          c.className = "chip";
+          c.type = "button";
+          c.textContent = name;
+          c.title = "タップで追加";
+          c.addEventListener("click", () => addItem(name));
+          elHistory.appendChild(c);
+        });
+      }
+
+      function formatTime(ms) {
+        try {
+          const d = new Date(ms);
+          const pad = (n) => String(n).padStart(2, "0");
+          return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        } catch {
+          return "";
+        }
+      }
+
+      function load(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function save(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+
+      // ====== Supabase init via Vercel API ======
+      async function initSupabaseIfNeeded() {
+        if (sb) return;
+
+        // Vercelの環境変数を /api/config 経由で取得
+        const r = await fetch("/api/config", { cache: "no-store" });
+        const cfg = await r.json();
+
+        // もし /api/config を作ってない場合の救済（直書きでも動く）
+        const fallbackUrl = "https://bmxkriflvsxwmkcaljck.supabase.co";
+        const fallbackKey = "REPLACE_ME_ON_VERCEL_ENV_OR_LEAVE_API_CONFIG";
+
+        const url = cfg?.url || fallbackUrl;
+        const anonKey = cfg?.anonKey || fallbackKey;
+
+        sb = supabase.createClient(url, anonKey);
+      }
+
+      async function ensureAuth() {
+        const { data } = await sb.auth.getSession();
+        if (data.session) return;
+        await sb.auth.signInAnonymously();
+      }
+
+      function genCode6() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
+      // ====== service worker register ======
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js");
+        });
+      }
+
+      // ====== online/offline ======
+      window.addEventListener("online", () => {
+        render();
+        flushQueue();
+      });
+      window.addEventListener("offline", () => render());
+
+      // ====== boot ======
+      (async function boot() {
+        render();
+        elInput.focus();
+
+        // 既にルーム参加済なら、起動時に同期＆購読
+        if (roomId) {
+          try {
+            await initSupabaseIfNeeded();
+            await ensureAuth();
+            await syncFromServer();
+            subscribeRealtime();
+            flushQueue();
+          } catch {
+            // Supabaseが一時停止中などでもローカルで使えるようにする
+            setStatus(
+              navigator.onLine ? "共有中（接続待ち）" : "未接続（オフライン）",
+            );
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
